@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Pac-Man Elegante</title>
+    <style>
+        /* --- Paleta de Cores Elegante e Tema Escuro --- */
+        :root {
+            --bg-color: #0f0f1e; /* Azul muito escuro, quase preto */
+            --board-bg: #16213e; /* Azul marinho profundo */
+            --text-color: #f0f0f0; /* Branco suave */
+            --primary-color: #ffd700; /* Dourado clássico */
+            --accent-color: #a29bfe; /* Roxo claro para as peças */
+            --shadow-color: rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            z-index: 100;
+        }
+
+        h1 {
+            color: var(--primary-color);
+            margin: 0;
+            font-size: 2.2em;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .game-info {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: var(--text-color);
+        }
+
+        #game-board {
+            width: 90vw;
+            height: 70vh;
+            max-width: 600px;
+            max-height: 600px;
+            background-color: var(--board-bg);
+            border: 2px solid var(--primary-color);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 25px var(--shadow-color);
+            touch-action: none;
+        }
+
+        /* --- Personagens e Peças --- */
+        .game-entity {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+
+        #player {
+            z-index: 15;
+        }
+
+        .enemy {
+            z-index: 9;
+        }
+        
+        .enemy-diamond {
+            animation: diamondPulse 2.5s ease-in-out infinite;
+        }
+
+        .enemy-ghost {
+            animation: ghostFloat 3s ease-in-out infinite;
+        }
+
+        @keyframes diamondPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        @keyframes ghostFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        .piece {
+            position: absolute;
+            background-color: var(--accent-color);
+            border-radius: 50%;
+            z-index: 5;
+            box-shadow: 0 0 5px var(--accent-color);
+        }
+        
+        /* --- Estilos dos Modais (com tema claro para contraste) --- */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.8); animation: fadeIn 0.3s ease; }
+        .modal.show { display: flex; justify-content: center; align-items: center; }
+        .modal-content { background-color: #ffffff; color: #333; padding: 30px; border-radius: 15px; width: 90%; max-width: 700px; max-height: 90vh; overflow-y: auto; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.4); animation: slideIn 0.3s ease; text-align: center; }
+        .modal-close { position: absolute; top: 15px; right: 20px; color: #aaa; font-size: 28px; font-weight: bold; cursor: pointer; }
+        .modal-image { width: 100%; max-height: 300px; object-fit: contain; border-radius: 8px; margin-bottom: 20px; }
+        .modal-title { font-size: 2em; color: var(--primary-color); margin-top: 0; }
+        .modal-description { font-size: 1.1em; line-height: 1.6; text-align: left; margin-bottom: 20px; }
+        .modal-info { text-align: left; }
+        .info-item strong { color: var(--board-bg); }
+        .action-btn { margin-top: 20px; padding: 12px 25px; font-size: 1.1em; cursor: pointer; background-color: var(--primary-color); color: var(--board-bg); border: none; border-radius: 5px; font-weight: bold; transition: background-color 0.3s; }
+        .action-btn:hover { background-color: #ffed4e; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Pac-Man Elegante</h1>
+        <div class="game-info">
+            <span id="score">Pontos: 0</span>
+        </div>
+    </header>
+
+    <main id="game-board">
+        <!-- O jogador, inimigos e peças serão inseridos aqui pelo JS -->
+    </main>
+
+    <!-- Modal de Prêmio -->
+    <div id="prize-modal" class="modal">
+        <div class="modal-content">
+            <span class="modal-close" id="prize-close">&times;</span>
+            <img id="prize-image" class="modal-image" src="" alt="">
+            <h2 id="prize-title" class="modal-title"></h2>
+            <p id="prize-description" class="modal-description"></p>
+            <div id="prize-info" class="modal-info"></div>
+            <button id="restart-btn" class="action-btn">Jogar Novamente</button>
+        </div>
+    </div>
+
+    <!-- Modal de Game Over -->
+    <div id="gameover-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="modal-title">Game Over!</h2>
+            <p>Você foi pego!</p>
+            <button id="tryagain-btn" class="action-btn">Tentar Novamente</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Dados das Cartas (Prêmios) - TEXTO COMPLETO ---
+            const cardsData = [
+                { id: 1, title: "Lotus", image: "https://i.postimg.cc/MKXzKr57/Imagem-1.jpg", description: "Sente-se com as pernas cruzadas ou dobradas à sua frente. Mantenha o tronco ereto para manter a postura e o equilíbrio. Faça com que ela se sente mais abaixo no seu colo, colocando as pernas dela ao lado dos seus quadris, com as pernas esticadas sobre a cama. Guie os braços dela ao redor dos seus ombros ou pescoço para maior proximidade e controle.", info: { "Por que ela adora isso": "O clitóris dela permanece em contato com sua pélvis a cada movimento sutil de fricção, enquanto o ângulo profundo estimula o ponto G através de penetrações suaves. O contato visual e a proximidade de corpo inteiro também aumentam a ocitocina, o que pode intensificar o prazer emocional e físico.", "Como você se beneficia": "Essa posição desacelera o ritmo, dando a você mais controle sobre a excitação e maximizando a pressão na base do seu pênis. O envolvimento firme das coxas dela e o contato de corpo inteiro mantêm você estimulado sem intensidade excessiva — ideal para prolongar o prazer." } },
+                { id: 2, title: "Tigre Agachado", image: "https://i.postimg.cc/JzNTZR45/Imagem-2.jpg", description: "Deite-se de costas com as pernas relaxadas e afastadas para maior estabilidade. Apoie os braços ao lado do corpo ou atrás da cabeça. Oriente-a a sentar-se sobre você com uma perna de cada lado, ajoelhada, e a outra em um agachamento profundo. Apoie-a colocando a mão em seu quadril ou coxa enquanto ela se abaixa sobre você.", info: { "Por que ela adora isso": "A combinação de agachamento e ajoelhamento permite que ela alterne a pressão entre o clitóris e o ponto G conforme a necessidade. Fica mais fácil para ela se movimentar com fricção ou quicar sem perder o equilíbrio, e a flexão profunda ativa o assoalho pélvico, proporcionando sensações internas mais intensas.", "Como você se beneficia": "Você obtém uma fricção firme e rítmica a cada agachamento controlado, e a contração muscular dela aumenta a pressão ao redor do seu pênis. Essa posição também altera ligeiramente o ângulo de penetração para a frente, estimulando a parte inferior do seu pênis, onde a sensação é mais intensa." } },
+                { id: 3, title: "Freira Ajoelhada", image: "https://i.postimg.cc/5NMK0Hf8/Imagem-3.jpg", description: "Deite-se de costas com a cabeça ligeiramente apoiada e as pernas confortavelmente afastadas. Mantenha um ou ambos os braços livres para envolvê-la. Oriente-a a ajoelhar-se entre as suas pernas, de costas para você. Ajude-a a encostar-se no seu peito e incline os quadris ligeiramente para a frente enquanto ela se deita sobre você.", info: { "Por que ela adora isso": "O ponto G dela se alinha diretamente com o seu pênis. A posição de joelhos oferece equilíbrio, e a proximidade permite que ela se sinta apoiada, mantendo o controle total.", "Como você se beneficia": "Você está posicionado de baixo para cima, o que amplifica a estimulação do ponto G e cria uma tensão firme ao longo da haste do pênis. Com as costas dela voltadas para o seu peito, você tem acesso total às nádegas, costas e quadris dela — perfeito para intensificar as sensações." } },
+                { id: 4, title: "Agulha Quebrada", image: "https://i.postimg.cc/Fzvb9L3n/Imagem-4.jpg", description: "Deite-se de costas com as pernas esticadas e os pés apoiados na cama. Mantenha a pélvis ligeiramente inclinada para encontrá-la. Peça para ela se sentar em cima de você, de costas para você, enquanto estende as pernas sobre as suas. Ajude-a a se inclinar para trás, apoiando-se nos braços, mantendo o peito erguido enquanto ela se abaixa sobre você.", info: { "Por que ela adora isso": "Ao inclinar-se para trás, você altera o ângulo de penetração, empurrando seu pênis para cima em direção ao ponto G dela. Essa posição, semelhante a um 'flutuador', aumenta a tensão muscular, tornando cada movimento mais intenso.", "Como você se beneficia": "A inclinação para cima alinha seu pênis com a parede superior da vagina dela — onde fica o ponto G — maximizando a pressão interna. Além disso, a contração abdominal dela a deixa mais apertada, e você consegue ter uma visão completa do corpo dela estendido sobre você." } },
+                { id: 5, title: "Anaconda", image: "https://i.postimg.cc/T2Q5yF6y/Imagem-5.jpg", description: "Deite-se de costas com os joelhos ligeiramente dobrados ou as pernas afastadas. Estenda os braços para os lados ou apoie-os na cintura dela. Oriente-a a sentar-se de lado sobre sua pélvis — uma perna dobrada entre as suas e a outra sobre sua coxa, em posição de agachamento. Ajude-a a se ajustar até que ela se sinta confortável o suficiente para se movimentar ou girar os quadris livremente.", info: { "Por que ela adora isso": "Esse ângulo lateral cria torque nos quadris dela, fazendo com que até mesmo pequenos movimentos pareçam mais intensos. Ela consegue se balançar ou girar com mais controle, mantendo o clitóris pressionado contra sua perna e seu pênis posicionado no ângulo perfeito.", "Como você se beneficia": "A posição de pernas abertas cria uma aderência giratória, semelhante a uma sucção, à medida que seus quadris se movem. Os músculos do abdômen e das pernas são ativados a cada movimento, proporcionando uma fricção firme e texturizada que se intensifica gradualmente." } },
+                { id: 6, title: "Escorpião", image: "https://i.postimg.cc/ydD6kQXp/Imagem-6.jpg", description: "Deite-se de costas com os joelhos dobrados e os pés apoiados firmemente na cama. Levante as mãos para ajudá-la a se levantar, segurando-a por baixo das coxas enquanto ela se posiciona. Ajude-a a sentar-se com as pernas abertas sobre você, de frente para a frente, enquanto ela impulsiona o corpo para cima, apoiando as mãos nos seus joelhos. Ao ela se deitar sobre você, mantenha os cotovelos firmes e estáveis para sustentá-la sem oscilar.", info: { "Por que ela adora isso": "Estar semi-elevada permite que ela ajuste os ângulos durante a penetração, sentindo-se totalmente apoiada. Ela pode se mover para cima e para baixo para estimular profundamente seu ponto G.", "Como você se beneficia": "Você consegue uma pegada vertical firme e muita estimulação na parte inferior do seu pênis. Segurar as pernas dela para cima te dá controle parcial sobre a inclinação e a profundidade da penetração, transformando isso em uma experiência de corpo inteiro." } },
+                { id: 7, title: "Dicionário Urbano", image: "https://i.postimg.cc/8C9Qn1M6/Imagem-7.jpg", description: "Sente-se encostado a uma parede ou à cabeceira da cama com as pernas esticadas. Peça para ela se deitar sobre você, flexionando os joelhos e levantando os pés do chão. Ajude-a a inclinar-se para trás, de forma que os ombros dela repousem sobre o seu peito, e então segure as pernas dela para apoiá-la. Mantenha as mãos nas coxas dela, pronto para movê-la em um movimento de fricção ou quique.", info: { "Por que ela adora isso": "O agachamento profundo exerce pressão constante em seu ponto G, enquanto a posição inclinada para trás a faz sentir-se aberta e confiante, amplificando cada sensação.", "Como você se beneficia": "Suas coxas se contraem firmemente enquanto ela se movimenta, aumentando o atrito e a firmeza interna. A posição de agachamento permite sentir cada pulsação controlada e mudança de tensão, perfeita para uma estimulação intensa com o mínimo de movimento." } },
+                { id: 8, title: "Camelo", image: "https://i.postimg.cc/hPSwsJNB/Imagem-8.jpg", description: "Sente-se ereto com os joelhos dobrados e os pés apoiados no chão ou na cama. Coloque as mãos atrás de você e eleve o corpo até ficar na posição de mesa invertida — quadris altos, abdômen contraído. Peça para ela se sentar em seu colo enquanto você está sendo levantado. Ajude-a a apoiar os pés no chão para maior segurança. Deixe que ela coloque as mãos nos seus joelhos para se firmar enquanto se deita sobre você.", info: { "Por que ela adora isso": "Essa posição elevada proporciona a ela a pressão clitoriana perfeita, permitindo que ela controle cada movimento de fricção ou impulso. Suas coxas e abdômen permanecem ativos, gerando contrações mais fortes e rítmicas.", "Como você se beneficia": "Apoiar o corpo dessa forma permite que você se envolva completamente — braços, abdômen e glúteos totalmente ativados. A penetração permanece profunda e ascendente, o que aumenta o contato com a parede vaginal anterior dela e intensifica sua própria sensibilidade." } },
+                { id: 9, title: "Variação Clássica do Missionário", image: "https://i.postimg.cc/7Zq2f4Cb/Imagem-9.jpg", description: "Esta é a posição ideal para acesso fácil e intimidade completa. Proximidade cara a cara. Zero distrações. E o ângulo perfeito para lhe fazer um oral como um homem em missão. Peça para ela se deitar de costas com os joelhos dobrados — isso lhe dará um bom ângulo de trabalho. Ajoelhe-se entre as pernas dela e deslize uma almofada sob os quadris para elevar a pélvis. Coloque delicadamente as mãos nas coxas dela e diga-lhe para relaxar — deixe-as se abrirem naturalmente. Abaixe o peito e os ombros entre as coxas dela, mantendo os cotovelos flexionados para apoiar as pernas dela. Como alternativa, apoie seus antebraços sob as coxas dela para controlar a profundidade e a pressão, mantendo-a aberta.", info: { "Dica especial": "Use seu esterno (osso do peito) como uma âncora de pressão sutil contra o assoalho pélvico dela. Isso cria uma pressão de ancoragem que estimula os ramos clitorianos (crura) e a área externa da vulva, muitas vezes ignorada, mas repleta de terminações nervosas sensoriais. Essa pressão também ativa os barorreceptores dela, que regulam a pressão arterial e a prontidão para a excitação. Se feita corretamente, essa técnica intensifica a excitação orgásmica interna sem a necessidade de penetração." } },
+                { id: 10, title: "A Borda da Cama", image: "https://i.postimg.cc/4x4YX1Mj/Imagem-10.jpg", description: "Essa configuração lhe dá controle total e acesso direto ao clitóris dela, permitindo que você alterne entre uma sucção suave e uma mais profunda sem perder o ritmo. Peça para ela se deitar de costas com os quadris bem na beirada da cama ou do sofá. Peça para ela se abaixar até que apenas as pernas fiquem para fora da cama. Coloque uma almofada embaixo dela se ela precisar de um pouco de altura ou apoio. Ajoelhe-se no chão à sua frente, de forma que sua boca fique alinhada confortavelmente com a pélvis dela. Mantenha a coluna ereta ou apoiada — use uma almofada sob os joelhos, se necessário. Levante ou guie delicadamente as pernas dela para que repousem sobre seus ombros ou deixe-as cair naturalmente. Coloque as mãos sob os quadris dela para apoiá-la e estabilizá-la.", info: { "Por que funciona tão bem": "Essa posição é ótima para estimulação interna e externa precisa. Como os quadris dela estão elevados, você também terá acesso direto ao clitóris e ao canal vaginal, estimulando o eixo clitóris-glande-ponto G. Use sucção lenta e firme enquanto aplica uma leve pressão interna para aumentar a excitação rapidamente." } },
+                { id: 11, title: "Orgasmo Cervical", image: "https://i.postimg.cc/XqppLs0d/Imagem-11.jpg", description: "Aguarde a excitação completa: Explore a estimulação cervical somente quando ela estiver profundamente excitada e relaxada — a excitação altera a forma como o colo do útero responde. Use ângulos que permitam alcançar profundidade de forma controlada: Posições que permitem um movimento ascendente e controlado ajudam você a alcançar o alvo sem impacto ou desconforto. Vá devagar e com firmeza: uma pressão suave e constante funciona melhor do que movimentos bruscos; deixe que o corpo dela indique quando aumentar a intensidade.", info: { "Informação": "O orgasmo cervical surge da estimulação profunda na parte posterior do canal vaginal e não se trata de velocidade ou força, mas sim de ritmo e confiança. Quando acontece, a sensação é lenta, intensa e expansiva, frequentemente descrita como uma liberação emocional que envolve todo o corpo, em vez de um pico repentino." } },
+                { id: 12, title: "Orgasmo com Jato de Líquido", image: "https://i.postimg.cc/RFjNPcVq/Imagem-12.jpg", description: "Aumente a pressão interna gradualmente: Use estimulação constante e rítmica na parede vaginal anterior e permita que a excitação aumente antes de aumentar a intensidade. Incentive o relaxamento, não o controle: Quando ela relatar pressão ou vontade de soltar, incentive o relaxamento em vez de tensionar ou afastar. Mantenha a constância no limite: Mantenha o mesmo ângulo e pressão quando a sensação atingir o pico, para que o corpo possa completar o relaxamento naturalmente.", info: { "Informação": "O orgasmo com ejaculação feminina é uma resposta profunda de liberação de pressão que pode ocorrer durante uma estimulação interna intensa, frequentemente associada ao ponto G. Quando acontece, é vivenciado como um orgasmo prazeroso acompanhado de uma forte sensação de alívio físico e emocional." } }
+            ];
+
+            // --- Elementos do DOM ---
+            const gameBoard = document.getElementById('game-board');
+            const scoreElement = document.getElementById('score');
+            const prizeModal = document.getElementById('prize-modal');
+            const prizeCloseBtn = document.getElementById('prize-close');
+            const restartBtn = document.getElementById('restart-btn');
+            const gameoverModal = document.getElementById('gameover-modal');
+            const tryagainBtn = document.getElementById('tryagain-btn');
+
+            // --- Estado e Configurações do Jogo ---
+            const GRID_SIZE = 20;
+            let cellSize;
+            let score = 0;
+            const winScore = 5;
+            let gameActive = true;
+            let gameLoop;
+
+            let player = { element: null, x: 10, y: 10 };
+            let enemies = [];
+            let pieces = [];
+
+            // --- Funções de Inicialização e Criação ---
+            function calculateCellSize() {
+                cellSize = Math.min(gameBoard.offsetWidth, gameBoard.offsetHeight) / GRID_SIZE;
+            }
+
+            function createPlayer() {
+                player.element = document.createElement('div');
+                player.element.id = 'player';
+                player.element.classList.add('game-entity');
+                player.element.textContent = '🟡';
+                gameBoard.appendChild(player.element);
+                updatePosition(player);
+            }
+
+            function createEnemies() {
+                const enemyTypes = [
+                    { emoji: '💎', type: 'enemy-diamond' },
+                    { emoji: '👻', type: 'enemy-ghost' },
+                    { emoji: '💎', type: 'enemy-diamond' },
+                    { emoji: '👻', type: 'enemy-ghost' },
+                    { emoji: '💎', type: 'enemy-diamond' },
+                    { emoji: '👻', type: 'enemy-ghost' }
+                ];
+                // Aumentado para 6 inimigos
+                for (let i = 0; i < 6; i++) {
+                    const data = enemyTypes[i];
+                    const enemy = {
+                        element: document.createElement('div'),
+                        x: Math.floor(Math.random() * GRID_SIZE),
+                        y: Math.floor(Math.random() * GRID_SIZE),
+                        direction: ['up', 'down', 'left', 'right'][Math.floor(Math.random() * 4)],
+                        type: data.type
+                    };
+                    enemy.element.classList.add('game-entity', 'enemy', enemy.type);
+                    enemy.element.textContent = data.emoji;
+                    gameBoard.appendChild(enemy.element);
+                    enemies.push(enemy);
+                    updatePosition(enemy);
+                }
+            }
+
+            function createPieces() {
+                const positions = [
+                    {x: 2, y: 2}, {x: 17, y: 2}, {x: 2, y: 17},
+                    {x: 17, y: 17}, {x: 10, y: 10}, {x: 5, y: 10},
+                    {x: 15, y: 10}, {x: 10, y: 5}
+                ];
+                positions.forEach(pos => {
+                    const piece = {
+                        element: document.createElement('div'),
+                        x: pos.x,
+                        y: pos.y,
+                        isEaten: false
+                    };
+                    piece.element.classList.add('piece');
+                    gameBoard.appendChild(piece.element);
+                    pieces.push(piece);
+                    updatePosition(piece);
+                });
+            }
+
+            // --- Funções de Lógica do Jogo ---
+            function updatePosition(entity) {
+                const size = cellSize * 0.8;
+                entity.element.style.width = size + 'px';
+                entity.element.style.height = size + 'px';
+                entity.element.style.left = (entity.x * cellSize + (cellSize - size) / 2) + 'px';
+                entity.element.style.top = (entity.y * cellSize + (cellSize - size) / 2) + 'px';
+                
+                if (entity.element.classList.contains('game-entity')) {
+                    entity.element.style.fontSize = size + 'px';
+                }
+            }
+
+            function movePlayer(direction) {
+                if (!gameActive) return;
+                const oldX = player.x; const oldY = player.y;
+                if (direction === 'up' && player.y > 0) player.y--;
+                else if (direction === 'down' && player.y < GRID_SIZE - 1) player.y++;
+                else if (direction === 'left' && player.x > 0) player.x--;
+                else if (direction === 'right' && player.x < GRID_SIZE - 1) player.x++;
+                if (oldX !== player.x || oldY !== player.y) {
+                    updatePosition(player); checkCollisions();
+                }
+            }
+
+            function moveEnemies() {
+                if (!gameActive) return;
+                enemies.forEach(enemy => {
+                    const directions = ['up', 'down', 'left', 'right']; let newX = enemy.x; let newY = enemy.y;
+                    if (Math.random() < 0.3) { enemy.direction = directions[Math.floor(Math.random() * 4)]; }
+                    if (enemy.direction === 'up' && enemy.y > 0) newY--;
+                    else if (enemy.direction === 'down' && enemy.y < GRID_SIZE - 1) newY++;
+                    else if (enemy.direction === 'left' && enemy.x > 0) newX--;
+                    else if (enemy.direction === 'right' && enemy.x < GRID_SIZE - 1) newX++;
+                    if (newX === enemy.x && newY === enemy.y) { enemy.direction = directions[Math.floor(Math.random() * 4)]; }
+                    else { enemy.x = newX; enemy.y = newY; updatePosition(enemy); }
+                });
+                checkCollisions();
+            }
+
+            function checkCollisions() {
+                pieces.forEach(piece => {
+                    if (piece.isEaten) return;
+                    if (player.x === piece.x && player.y === piece.y) {
+                        piece.isEaten = true; piece.element.style.display = 'none'; score++;
+                        scoreElement.textContent = `Pontos: ${score}`;
+                        if (score >= winScore) { showPrize(); }
+                    }
+                });
+                enemies.forEach(enemy => {
+                    if (player.x === enemy.x && player.y === enemy.y) { gameOver(); }
+                });
+            }
+
+            function showPrize() { gameActive = false; clearInterval(gameLoop);
+                const randomIndex = Math.floor(Math.random() * cardsData.length); const prizeCard = cardsData[randomIndex];
+                document.getElementById('prize-image').src = prizeCard.image;
+                document.getElementById('prize-title').textContent = prizeCard.title;
+                document.getElementById('prize-description').textContent = prizeCard.description;
+                const prizeInfoContainer = document.getElementById('prize-info'); prizeInfoContainer.innerHTML = '';
+                for (const key in prizeCard.info) {
+                    const infoItem = document.createElement('div'); infoItem.classList.add('info-item');
+                    infoItem.innerHTML = `<strong>${key}:</strong><p>${prizeCard.info[key]}</p>`;
+                    prizeInfoContainer.appendChild(infoItem);
+                } prizeModal.classList.add('show');
+            }
+
+            function gameOver() { gameActive = false; clearInterval(gameLoop); gameoverModal.classList.add('show'); }
+
+            function resetGame() {
+                gameBoard.innerHTML = ''; enemies = []; pieces = []; score = 0; scoreElement.textContent = `Pontos: 0`; gameActive = true;
+                player = { element: null, x: 10, y: 10 };
+                prizeModal.classList.remove('show'); gameoverModal.classList.remove('show');
+                calculateCellSize(); createPlayer(); createEnemies(); createPieces();
+                clearInterval(gameLoop); 
+                // Inimigos mais rápidos (intervalo de 200ms em vez de 300ms)
+                gameLoop = setInterval(moveEnemies, 200); 
+            }
+
+            // --- Controles (Teclado e Touch) ---
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowUp') movePlayer('up');
+                else if (e.key === 'ArrowDown') movePlayer('down');
+                else if (e.key === 'ArrowLeft') movePlayer('left');
+                else if (e.key === 'ArrowRight') movePlayer('right');
+            });
+
+            let touchStartX = 0; let touchStartY = 0;
+            gameBoard.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY; });
+            gameBoard.addEventListener('touchend', (e) => {
+                if (!touchStartX || !touchStartY) return;
+                let touchEndX = e.changedTouches[0].clientX; let touchEndY = e.changedTouches[0].clientY;
+                let dx = touchEndX - touchStartX; let dy = touchEndY - touchStartY;
+                if (Math.abs(dx) > Math.abs(dy)) { if (dx > 0) movePlayer('right'); else movePlayer('left'); }
+                else { if (dy > 0) movePlayer('down'); else movePlayer('up'); }
+                touchStartX = 0; touchStartY = 0;
+            });
+
+            // --- Inicialização e Event Listeners ---
+            function init() { calculateCellSize(); createPlayer(); createEnemies(); createPieces(); gameLoop = setInterval(moveEnemies, 200); }
+            window.addEventListener('resize', () => { calculateCellSize(); updatePosition(player); enemies.forEach(e => updatePosition(e)); pieces.forEach(p => updatePosition(p)); });
+            prizeCloseBtn.addEventListener('click', resetGame);
+            restartBtn.addEventListener('click', resetGame);
+            tryagainBtn.addEventListener('click', resetGame);
+            init();
+        });
+    </script>
+</body>
+</html>
